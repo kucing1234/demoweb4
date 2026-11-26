@@ -1,0 +1,401 @@
+{
+  "info": {
+    "_postman_id": "a50a4e5e-2b64-4ea6-9b1d-7f57d17d2bf0",
+    "name": "FlipPlay REST API",
+    "description": "Happy path and failure path checks for the FlipPlay Laravel API. Run requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "127.0.0.1:8000"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "mediaId",
+      "value": ""
+    },
+    {
+      "key": "mediaTitle",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Create user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Demo\",\n  \"email\": \"flipplay-{{$guid}}@example.test\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": "{{baseUrl}}/users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User created', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('userId', pm.response.json().data.id);",
+              "pm.test('Password is not exposed', function () { pm.expect(pm.response.json().data).not.to.have.property('password'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create media",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Demo {{$guid}}\",\n  \"type\": \"anime\",\n  \"genre\": \"Fantasy\",\n  \"year\": 2023,\n  \"rating\": 9.3,\n  \"episodes\": 28,\n  \"studio\": \"Madhouse\"\n}"
+        },
+        "url": "{{baseUrl}}/media"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Media created', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('mediaId', pm.response.json().data.id);",
+              "pm.collectionVariables.set('mediaTitle', pm.response.json().data.title);",
+              "pm.test('Type-specific details returned', function () { pm.expect(pm.response.json().data.details.studio).to.eql('Madhouse'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate media title (expect 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"{{mediaTitle}}\",\n  \"type\": \"anime\",\n  \"genre\": \"Fantasy\",\n  \"year\": 2023,\n  \"rating\": 9.3\n}"
+        },
+        "url": "{{baseUrl}}/media"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate title rejected with 422', function () { pm.response.to.have.status(422); pm.expect(pm.response.json().errors).to.have.property('title'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List media by title",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/media?title=Postman%20Demo"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Filtered media list returned', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.length).to.be.above(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Show media",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Media details returned', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.id).to.eql(Number(pm.collectionVariables.get('mediaId'))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update media",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 9.5\n}"
+        },
+        "url": "{{baseUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Media updated', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.rating).to.eql(9.5); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add media to collection",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"media_id\": {{mediaId}}\n}"
+        },
+        "url": "{{baseUrl}}/users/{{userId}}/collection"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Media attached', function () { pm.response.to.have.status(201); pm.expect(pm.response.json().data.media.length).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate collection item (expect 409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"media_id\": {{mediaId}}\n}"
+        },
+        "url": "{{baseUrl}}/users/{{userId}}/collection"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate rejected with 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get user collection",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/users/{{userId}}/collection"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Collection contains the media', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.media.length).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove media from collection",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/users/{{userId}}/collection/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Media detached', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.media).to.eql([]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete media",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Media deleted', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid media payload (expect 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"anime\",\n  \"genre\": \"Fantasy\",\n  \"year\": 2023\n}"
+        },
+        "url": "{{baseUrl}}/media"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid media rejected with validation details', function () { pm.response.to.have.status(422); pm.expect(pm.response.json().errors).to.have.property('title'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing media (expect 404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/media/999999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unknown media returns 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
